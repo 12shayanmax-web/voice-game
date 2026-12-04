@@ -4,6 +4,7 @@ const path = require("path");
 const fs = require("fs");
 const multer = require("multer");
 const { Server } = require("socket.io");
+const { AccessToken } = require("livekit-server-sdk");
 
 const app = express();
 const server = http.createServer(app);
@@ -12,8 +13,16 @@ const PORT = process.env.PORT || 3000;
 const uploadDir = path.join(__dirname, "uploads");
 fs.mkdirSync(uploadDir, { recursive: true });
 
+app.use(express.json({ limit: "32kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/uploads", express.static(uploadDir));
+
+// The site can run in free Mesh fallback mode, or use a dedicated LiveKit SFU
+// when the three LiveKit environment variables are configured on the server.
+app.get("/api/voice-config", (_req, res) => {
+  const ready = Boolean(process.env.LIVEKIT_URL && process.env.LIVEKIT_API_KEY && process.env.LIVEKIT_API_SECRET);
+  res.json({ mode: ready ? "livekit" : "mesh", url: ready ? process.env.LIVEKIT_URL : null });
+});
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
@@ -51,6 +60,28 @@ function sendRoomState(code) {
 }
 
 io.on("connection", socket => {
+  socket.on("livekit-token", async reply => {
+    try {
+      const code = socket.data.roomCode;
+      const room = rooms.get(code);
+      const member = room?.members.get(socket.id);
+      if (!room || !member) return reply?.({ ok: false, error: "عضویت شما در این روم تأیید نشد." });
+      if (!process.env.LIVEKIT_URL || !process.env.LIVEKIT_API_KEY || !process.env.LIVEKIT_API_SECRET) {
+        return reply?.({ ok: false, error: "سرور LiveKit هنوز تنظیم نشده است." });
+      }
+      const token = new AccessToken(process.env.LIVEKIT_API_KEY, process.env.LIVEKIT_API_SECRET, {
+        identity: socket.id,
+        name: member.name,
+        ttl: "2h"
+      });
+      token.addGrant({ roomJoin: true, room: `voice-${code}`, canPublish: true, canSubscribe: true });
+      reply?.({ ok: true, token: await token.toJwt(), room: `voice-${code}`, url: process.env.LIVEKIT_URL });
+    } catch (error) {
+      console.error("LiveKit token error:", error);
+      reply?.({ ok: false, error: "ساخت توکن تماس انجام نشد." });
+    }
+  });
+
   socket.on("create-room", ({ name }, reply) => {
     let code;
     do { code = makeCode(); } while (rooms.has(code));
@@ -116,6 +147,10 @@ io.on("connection", socket => {
 
 function joinRoom(socket, code, name, reply) {
   const room = rooms.get(code);
+  if (!room) return reply?.({ ok: false, error: "این کد روم وجود ندارد." });
+  if (room.members.size >= 10 && !room.members.has(socket.id)) {
+    return reply?.({ ok: false, error: "ظرفیت این روم تکمیل است (حداکثر ۱۰ نفر)." });
+  }
   if (socket.data.roomCode) leaveCurrent(socket);
   const cleanName = String(name || "Player").trim().slice(0, 24) || "Player";
   socket.join(code);

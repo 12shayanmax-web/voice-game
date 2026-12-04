@@ -1,29 +1,66 @@
-# Voice Game 2.0
+# Voice Game 2.1 – آماده‌سازی LiveKit SFU
 
-A small-room group voice chat starter with invite links, room codes, text chat, and leader-uploaded MP3 music.
+این نسخه رابط فعلی Voice Game را نگه می‌دارد: ساخت و ورود به روم، چت و موسیقی مشترک. سقف هر روم در سرور به ۱۰ نفر محدود شده است.
 
-## Run locally
-1. Install Node.js 18 or newer.
-2. Open a terminal in this folder.
-3. Run `npm install`
-4. Run `npm start`
-5. Open `http://localhost:3000`
+## نکته مهم درباره رایگان بودن
 
-Microphone access on phones and other devices requires HTTPS. `localhost` is allowed for local testing.
+کد LiveKit متن‌باز و رایگان است، اما برای تماس اینترنتی عمومی باید یک سرور قابل‌دسترسی با IP عمومی، دامنه/HTTPS و پورت‌های رسانه‌ای UDP داشته باشید. Render برای وب‌سایت فعلی مناسب است، اما این پروژه را نباید به‌عنوان میزبان SFU و پورت‌های UDP در نظر گرفت.
 
-## Deploy
-Deploy this folder as a Node Web Service on a host that supports persistent WebSockets and writable file storage:
-- Build command: `npm install`
-- Start command: `npm start`
-- Set `NODE_VERSION` to 20 if your host asks.
+اگر متغیرهای LiveKit تنظیم نشده باشند، سایت در حالت قدیمی Mesh باقی می‌ماند. وقتی LiveKit واقعی را راه‌اندازی کردید، با تنظیم سه متغیر محیطی، سایت به‌طور خودکار از SFU استفاده می‌کند.
 
-The free ephemeral disk on some hosts can delete uploaded MP3 files after restarts/redeploys. For a durable public service, configure persistent storage or object storage. The app currently stores uploads in `./uploads`.
+## نصب وابستگی‌ها
 
-## Important limitations
-- This is an early prototype for small rooms. WebRTC uses a public STUN server only. Some networks need a TURN relay, and mesh voice quality can degrade as the room gets larger.
-- Use HTTPS in production for microphone permissions.
-- Uploaded MP3 is limited to 20 MB. Only the current room leader can upload/control playback.
-- Browsers may block autoplay. Members may need to tap the page once before music starts.
-- The server coordinates playback state; each browser streams the same uploaded MP3 URL and synchronizes its playhead.
-- The current shared-volume control is a leader-side setting in this prototype; each member also has a personal volume slider.
-- This is not a hardened public service. Add authentication, rate limiting, persistent storage, TURN credentials, and moderation before opening it to strangers.
+```bash
+npm install
+npm start
+```
+
+اسکریپت `postinstall` به‌صورت خودکار فایل مرورگری LiveKit را می‌سازد. اگر لازم بود دستی بسازید:
+
+```bash
+npm run build
+```
+
+## اتصال سایت به LiveKit
+
+در تنظیمات Environment سرویس Node در Render این سه مقدار را قرار دهید:
+
+- `LIVEKIT_URL`: آدرس عمومی امن، مانند `wss://voice.your-domain.example`
+- `LIVEKIT_API_KEY`: کلید API سرور LiveKit
+- `LIVEKIT_API_SECRET`: رمز API سرور LiveKit
+
+کلید و رمز فقط در سرور Render قرار می‌گیرند و به مرورگر ارسال نمی‌شوند. سرور برای هر عضوِ تأییدشده، از طریق Socket.IO توکن کوتاه‌مدت صادر می‌کند.
+
+در Render، Build Command را روی `npm install` و Start Command را روی `npm start` نگه دارید. `postinstall` فایل مرورگر را می‌سازد.
+
+## راه‌اندازی سرور LiveKit خودمیزبان
+
+فایل‌های نمونه زیر برای میزبان لینوکسی دارای IP عمومی آماده شده‌اند:
+
+- `livekit.yaml.example`
+- `docker-compose.livekit.example.yml`
+- `Caddyfile.example`
+
+این‌ها فقط قالب پیکربندی‌اند و سرور رایگان ایجاد نمی‌کنند. پیش از استفاده باید دامنه را به IP سرور وصل کنید، TLS را فعال کنید و پورت‌های موردنیاز LiveKit را در فایروال باز کنید. راهنمای رسمی پورت‌ها: https://docs.livekit.io/transport/self-hosting/ports-firewall/
+
+حداقل پورت‌های نمونه در این پیکربندی:
+
+- TCP 7881 برای ICE/TCP fallback
+- UDP 50000–60000 برای رسانه WebRTC
+- TCP 80 و 443 برای گواهی و اتصال امن وب‌سوکت از طریق Caddy
+
+## تست و محدودیت‌ها
+
+1. ابتدا در یک سرور آزمایشی LiveKit را بالا بیاورید.
+2. سه متغیر محیطی را در Render تنظیم کنید.
+3. سایت را بازسازی و با دو دستگاه تست کنید.
+4. سپس به‌تدریج تا ۱۰ عضو تست کنید و وضعیت شبکه، کیفیت صدا و CPU سرور را بررسی کنید.
+
+در این بسته، اتصال LiveKit و صدور توکن سمت سرور آماده شده است؛ اما چون هنوز سرور عمومی LiveKit و دامنه/کلیدهای واقعی در اختیار پروژه نیست، تماس SFU از همین حالا روی سایت آنلاین فعال نشده است. در نبود تنظیمات، سایت به حالت Mesh قبلی برمی‌گردد.
+
+## مسیرهای مهم
+
+- `server.js`: ساخت روم، محدودیت ۱۰ نفر و صدور توکن LiveKit
+- `public/app.js`: اتصال صوتی و مدیریت ترک‌ها
+- `public/livekit-client-entry.js`: ورودی باندل مرورگر
+- `package.json`: وابستگی‌ها و مرحله build

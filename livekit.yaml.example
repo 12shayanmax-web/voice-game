@@ -1,0 +1,12 @@
+# Example LiveKit server config for a Linux host with a public IPv4 address.
+# Open the UDP media range and TCP fallback port in the host firewall.
+port: 7880
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 60000
+  use_external_ip: true
+keys:
+  devkey: replace-with-a-long-random-secret
+logging:
+  level: info

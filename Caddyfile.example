@@ -1,0 +1,4 @@
+# Replace with a domain whose DNS A record points to the LiveKit server.
+voice.example.com {
+    reverse_proxy 127.0.0.1:7880
+}

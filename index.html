@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10101b">
+  <title>Voice Game | اتاق صوتی</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-icon">♫</span><span>VOICE <b>GAME</b></span></a>
+      <span class="online-label"><i></i> گفت‌وگوی گروهی</span>
+    </header>
+
+    <section id="home" class="home">
+      <div class="hero">
+        <div class="eyebrow">YOUR SPACE. YOUR CREW.</div>
+        <h1>با دوستات وصل شو،<br><span>بازی و موسیقی رو شریک شو.</span></h1>
+        <p>یک روم بساز، لینک دعوت رو بفرست و شروع به صحبت کن.</p>
+      </div>
+      <div class="join-card">
+        <label for="username">اسم نمایشی</label>
+        <input id="username" maxlength="24" placeholder="مثلاً Shayan" autocomplete="nickname">
+        <button id="createBtn" class="primary">＋ ساخت روم جدید</button>
+        <div class="split"><span></span> یا ورود به روم <span></span></div>
+        <div class="join-row">
+          <input id="roomCode" maxlength="5" placeholder="کد روم" autocomplete="off">
+          <button id="joinBtn" class="secondary">ورود</button>
+        </div>
+        <p id="homeError" class="error"></p>
+      </div>
+      <div class="feature-row">
+        <span>🎙️ تماس صوتی</span><span>💬 چت گروهی</span><span>🎵 پخش موسیقی</span>
+      </div>
+    </section>
+
+    <section id="room" class="room hidden">
+      <div class="room-head">
+        <div><div class="eyebrow">VOICE ROOM</div><h2>اتاق گفت‌وگو</h2><p>کد اتاق: <strong id="roomCodeLabel"></strong></p></div>
+        <button id="copyInvite" class="secondary small">کپی لینک دعوت</button>
+      </div>
+      <div class="room-grid">
+        <div class="main-panel">
+          <div class="panel-title"><span>اعضای اتاق</span><span id="memberCount" class="count">0 نفر</span></div>
+          <div id="members" class="members"></div>
+          <div class="controls">
+            <button id="micBtn" class="control-btn">🎙️ <span>میکروفون روشن</span></button>
+            <button id="leaveBtn" class="control-btn danger">☎ خروج از روم</button>
+          </div>
+          <section class="music-panel">
+            <div class="panel-title"><span>🎵 پخش موسیقی</span><span id="leaderTag" class="leader-tag">کنترل لیدر</span></div>
+            <div class="music-info"><div class="music-art">♫</div><div class="music-meta"><b id="trackName">هنوز آهنگی انتخاب نشده</b><small id="musicStatus">لیدر می‌تواند فایل MP3 آپلود کند</small></div></div>
+            <audio id="audio" preload="auto"></audio>
+            <div class="progress-row"><span id="currentTime">0:00</span><input id="seekBar" type="range" min="0" max="100" value="0"><span id="duration">0:00</span></div>
+            <div class="music-controls">
+              <button id="playBtn" class="play-btn" disabled>▶</button>
+              <label class="volume-label">صدای شخصی <input id="personalVolume" type="range" min="0" max="100" value="100"></label>
+              <label class="volume-label">صدای مشترک <input id="sharedVolume" type="range" min="0" max="100" value="70"></label>
+            </div>
+            <div id="leaderMusicTools" class="leader-tools hidden">
+              <label class="upload-btn">＋ آپلود آهنگ MP3<input id="musicFile" type="file" accept=".mp3,audio/mpeg"></label>
+              <span>حداکثر حجم: ۲۰ مگابایت</span>
+            </div>
+            <p id="musicError" class="error"></p>
+          </section>
+        </div>
+        <aside class="chat-panel">
+          <div class="panel-title">چت روم <span class="chat-dot"></span></div>
+          <div id="messages" class="messages"><div class="empty-chat">پیام‌های روم اینجا نمایش داده می‌شوند.</div></div>
+          <form id="chatForm" class="chat-form"><input id="chatInput" maxlength="500" placeholder="پیامت رو بنویس..."><button aria-label="ارسال">➤</button></form>
+        </aside>
+      </div>
+    </section>
+    <footer>VOICE GAME <span>•</span> نسخه آزمایشی ۲.۰</footer>
+  </main>
+  <div id="toast" class="toast"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/livekit.bundle.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

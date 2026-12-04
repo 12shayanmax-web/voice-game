@@ -4,11 +4,20 @@
   "private": true,
   "description": "Voice Game group voice rooms with leader-controlled music",
   "main": "server.js",
-  "scripts": {"start": "node server.js"},
+  "scripts": {
+    "build": "esbuild public/livekit-client-entry.js --bundle --format=iife --global-name=LiveKitBundle --outfile=public/livekit.bundle.js",
+    "start": "node server.js",
+    "postinstall": "npm run build"
+  },
   "dependencies": {
     "express": "^4.21.2",
     "multer": "^1.4.5-lts.1",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "livekit-server-sdk": "^2.13.3",
+    "esbuild": "^0.25.0",
+    "livekit-client": "^2.15.6"
   },
-  "engines": {"node": ">=18"}
+  "engines": {
+    "node": ">=18"
+  }
 }

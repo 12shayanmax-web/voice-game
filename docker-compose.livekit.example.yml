@@ -1,0 +1,11 @@
+# Optional self-hosted LiveKit server. This is a template, not a free hosting provider.
+# Run on a Linux VPS with a public IP and UDP ports available.
+# Copy livekit.yaml.example to livekit.yaml and edit its API key/secret first.
+services:
+  livekit:
+    image: livekit/livekit-server:latest
+    command: ["--config", "/etc/livekit.yaml"]
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
